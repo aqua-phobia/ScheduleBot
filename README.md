@@ -31,10 +31,10 @@
 
 | Расписание в боте | Админ-панель | Виджет на экране iPhone |
 | :---: | :---: | :---: |
-| <img src="https://github.com/user-attachments/assets/3a222c10-5f6f-4846-bdab-0237c0794243" alt="schedule-bot" width="250"> | <img src="https://github.com/user-attachments/assets/a7f85c7c-f91e-4c7f-94e9-230e66b3e678" alt="admin-panel" width="250"> | <img src="https://github.com/user-attachments/assets/7e92bbea-e36f-4299-ba66-cc1afdf1dd69" alt="widget_preview" width="250"> |
-
+| <img src="assets/schedule-bot.webp" alt="schedule-bot" width="250"> | <img src="assets/admin-panel.webp" alt="admin-panel" width="250"> | <img src="assets/widget_preview.webp" alt="widget_preview" width="250"> |
 
 </div>
+
 
 ## 🔐 Безопасность
 
