@@ -25,6 +25,16 @@
 - **Виджет для iPhone** — готовый скрипт для приложения [Scriptable](https://apps.apple.com/app/id1405459188).
 - **Админ-панель** — статистика, последние ошибки, проверка доступности чатов и рассылка.
 
+## 📸 Демонстрация
+
+<div align="center">
+
+| Расписание в боте | Админ-панель | Виджет на экране iPhone |
+| :---: | :---: | :---: |
+| <img src="https://github.com/user-attachments/assets/f11fb007-25db-4af2-a74e-ad88dba2db77" alt="schedule-bot" width="250"> | <img src="https://github.com/user-attachments/assets/fb5720b6-e38f-4fb4-915f-1a8613197f76" alt="admin-panel" width="250"> | <img src="https://github.com/user-attachments/assets/7cdde67f-f90c-4284-9f89-05c9ecef921f" alt="widget_preview" width="250"> |
+
+</div>
+
 ## 🔐 Безопасность
 
 - Пароли хранятся в базе только в зашифрованном виде (Fernet, ключ в `ENCRYPTION_KEY`).
