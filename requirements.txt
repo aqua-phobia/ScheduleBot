@@ -1,0 +1,4 @@
+aiogram>=3.31
+aiohttp
+asyncpg
+cryptography
