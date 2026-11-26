@@ -31,7 +31,8 @@
 
 | Расписание в боте | Админ-панель | Виджет на экране iPhone |
 | :---: | :---: | :---: |
-| <img src="https://github.com/user-attachments/assets/f11fb007-25db-4af2-a74e-ad88dba2db77" alt="schedule-bot" width="250"> | <img src="https://github.com/user-attachments/assets/fb5720b6-e38f-4fb4-915f-1a8613197f76" alt="admin-panel" width="250"> | <img src="https://github.com/user-attachments/assets/7cdde67f-f90c-4284-9f89-05c9ecef921f" alt="widget_preview" width="250"> |
+| <img src="https://github.com/user-attachments/assets/3a222c10-5f6f-4846-bdab-0237c0794243" alt="schedule-bot" width="250"> | <img src="https://github.com/user-attachments/assets/a7f85c7c-f91e-4c7f-94e9-230e66b3e678" alt="admin-panel" width="250"> | <img src="https://github.com/user-attachments/assets/7e92bbea-e36f-4299-ba66-cc1afdf1dd69" alt="widget_preview" width="250"> |
+
 
 </div>
 
