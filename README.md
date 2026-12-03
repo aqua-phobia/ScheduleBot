@@ -118,7 +118,7 @@
 <summary><b>Linux / macOS</b></summary>
 
 ```bash
-git clone <url-репозитория>
+git clone https://github.com/aqua-phobia/ScheduleBot
 cd schedule_bot
 python -m venv .venv
 source .venv/bin/activate
@@ -131,7 +131,7 @@ pip install -r requirements.txt
 <summary><b>Windows (PowerShell)</b></summary>
 
 ```powershell
-git clone <url-репозитория>
+git clone https://github.com/aqua-phobia/ScheduleBot
 cd schedule_bot
 python -m venv .venv
 .venv\Scripts\Activate.ps1
