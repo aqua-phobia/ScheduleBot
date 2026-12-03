@@ -4,16 +4,13 @@ import time
 from aiogram import Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import InlineKeyboardMarkup as Markup, Message
+from aiogram.types import Message
 
 from app.db import bind, get_group
 from app.handlers.iphone_widget import begin_widget
 from app.handlers.login import begin_login
 from app.screens import next_screen, screen
-from app.logs import log
 from app.ui import safe_delete, send_screen
-from app.widget import send_day_widget
 
 router = Router()
 
@@ -52,24 +49,6 @@ async def cmd_s(m: Message):
     await safe_delete(m)
     text, kb = await screen(m.chat.id)
     await send_screen(m, text, kb)
-
-
-@router.message(Command("test"))
-async def cmd_test(m: Message):
-    if not real_command(m):
-        return
-    await safe_delete(m)
-    if m.chat.type != "private":
-        await send_screen(
-            m, "Виджеты пока работают только в личном чате с ботом. Откройте бота и отправьте /test.",
-            Markup(inline_keyboard=[]),
-        )
-        return
-    try:
-        await send_day_widget(m.chat.id)
-    except TelegramBadRequest as e:
-        log.warning("Не удалось отправить виджет: %s", e)
-        await m.answer(f"Не удалось отправить виджет: {e.message}")
 
 
 @router.message(CommandStart())

@@ -9,7 +9,7 @@ from app.config import ADMIN_IDS, SEED_LOGIN, SEED_PASSWORD
 from app.loader import bot, dp
 from app.logs import log
 from app.sync import checker, register_source
-from app.widget import UserTracker, WidgetUpdates
+from app.tracker import UserTracker
 
 
 async def main():
@@ -51,7 +51,6 @@ async def main():
         except Exception:
             log.warning("Не удалось выставить команды админу %s", admin_id)
 
-    dp.update.outer_middleware(WidgetUpdates())
     dp.update.outer_middleware(UserTracker())
     dp.include_router(login.router)
     dp.include_router(iphone_widget.router)
@@ -62,7 +61,7 @@ async def main():
 
     asyncio.create_task(checker())
     asyncio.create_task(autorate_loop())
-    await dp.start_polling(bot, allowed_updates=["message", "callback_query", "widget_query", "shared_widget_query"])
+    await dp.start_polling(bot, allowed_updates=["message", "callback_query"])
 
 
 def run():
