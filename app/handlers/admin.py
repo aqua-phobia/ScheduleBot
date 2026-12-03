@@ -11,7 +11,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton as Btn, InlineKeyboardMarkup as Markup, Message
 
-from app import db
+from app import autorate, db
 from app.config import ADMIN_IDS, CHECK_INTERVAL
 from app.emojis import ID_HIDE, ID_PREV, ID_REFRESH
 from app.journal import clients
@@ -47,7 +47,7 @@ def admin_kb() -> Markup:
         inline_keyboard=[
             [Btn(text="Группы", callback_data="a:groups"), Btn(text="Источники", callback_data="a:src")],
             [Btn(text="Статистика", callback_data="a:stats"), Btn(text="Ошибки", callback_data="a:err")],
-            [Btn(text="Рассылка", callback_data="a:bc")],
+            [Btn(text="Рассылка", callback_data="a:bc"), Btn(text="Авто-оценка (тест)", callback_data="a:ar")],
             [
                 Btn(text="Синхронизировать", callback_data="a:sync"),
                 Btn(text="Проверить входы", callback_data="a:verify"),
@@ -151,6 +151,18 @@ async def admin_groups():
         for r in rows
     ]
     return "<b>Группы</b>\n\n" + "\n".join(lines), back_kb()
+
+
+async def admin_autorate(user_id: int, note: str = ""):
+    st = await autorate.get_state(user_id)
+    on = bool(st and st["enabled"])
+    kb = Markup(inline_keyboard=[
+        [Btn(text="Выключить" if on else "Включить", callback_data="a:artog"),
+         Btn(text="Проверить сейчас", callback_data="a:arnow")],
+        [Btn(text="Назад", icon_custom_emoji_id=ID_PREV, callback_data="a:home")],
+    ])
+    return await autorate.status_text(user_id, note), kb
+
 
 DEAD_CHATS: list[int] = []
 
@@ -258,6 +270,27 @@ async def admin_cb(cb: CallbackQuery, arg: str, state: FSMContext) -> tuple[str 
 
     if arg == "home":
         await show(cb, *await admin_home())
+    elif arg == "ar":
+        await show(cb, *await admin_autorate(cb.from_user.id))
+    elif arg == "artog":
+        st = await autorate.get_state(cb.from_user.id)
+        await autorate.set_enabled(cb.from_user.id, not (st and st["enabled"]))
+        await autorate.build_plan()
+        await show(cb, *await admin_autorate(cb.from_user.id))
+    elif arg == "arnow":
+        await show(cb, "Смотрю, есть ли что оценивать…", Markup(inline_keyboard=[]))
+        try:
+            r = await autorate.rate_now(cb.from_user.id)
+            note = r["note"] or (
+                (f"Ждали оценки: {r['found']}, ничего не нажато (пробный режим)."
+                 if r['dry'] else
+                 f"Ждали оценки: {r['found']}, поставлено: {r['sent']}, ошибок: {r['errors']}."
+                 + (f" Способ: {r['method']}." if r.get('method') else ""))
+            )
+        except Exception:
+            log.exception("Ошибка авто-оценки")
+            note = "Что-то сломалось, подробности в журнале ошибок."
+        await show(cb, *await admin_autorate(cb.from_user.id, note))
     elif arg == "stats":
         await show(cb, *await admin_stats())
     elif arg == "groups":

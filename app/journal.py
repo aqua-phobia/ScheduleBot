@@ -62,17 +62,23 @@ class JournalClient:
                 raise AuthError
             r.raise_for_status()
 
-    async def get(self, path: str) -> dict:
+    async def request(self, method: str, path: str, json=None, headers: dict | None = None) -> dict:
         async with self.lock:
             for attempt in range(2):
                 if self.session is None or attempt == 1:
                     await self._login()
-                async with self.session.get(BASE + path) as r:
+                async with self.session.request(method, BASE + path, json=json, headers=headers) as r:
                     if r.status in (401, 403):
                         continue
                     r.raise_for_status()
                     return await r.json(content_type=None)
             raise AuthError
+
+    async def get(self, path: str, headers: dict | None = None) -> dict:
+        return await self.request("GET", path, headers=headers)
+
+    async def post(self, path: str, json=None, headers: dict | None = None) -> dict:
+        return await self.request("POST", path, json, headers)
 
     async def close(self):
         if self.session:

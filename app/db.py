@@ -70,6 +70,31 @@ async def init_db():
                 last_at timestamptz NOT NULL DEFAULT now(),
                 PRIMARY KEY (user_id, version)
             );
+            CREATE TABLE IF NOT EXISTS auto_rate (
+                user_id bigint PRIMARY KEY,
+                enabled boolean NOT NULL DEFAULT false,
+                last_poll timestamptz,
+                sent int NOT NULL DEFAULT 0,
+                login text
+            );
+            ALTER TABLE auto_rate ADD COLUMN IF NOT EXISTS login text;
+            ALTER TABLE auto_rate ADD COLUMN IF NOT EXISTS dry boolean NOT NULL DEFAULT true;
+            -- Боевой режим по умолчанию: один раз переводим старые записи и сам DEFAULT на false.
+            -- Условие по текущему DEFAULT делает миграцию одноразовой: потом выбор в /rate не сбрасывается.
+            DO $$
+            BEGIN
+                IF (SELECT column_default FROM information_schema.columns
+                    WHERE table_name = 'auto_rate' AND column_name = 'dry') = 'true' THEN
+                    UPDATE auto_rate SET dry = false;
+                    ALTER TABLE auto_rate ALTER COLUMN dry SET DEFAULT false;
+                END IF;
+            END $$;
+            CREATE TABLE IF NOT EXISTS auto_rate_done (
+                user_id bigint NOT NULL,
+                item_id text NOT NULL,
+                at timestamptz NOT NULL DEFAULT now(),
+                PRIMARY KEY (user_id, item_id)
+            );
             CREATE TABLE IF NOT EXISTS group_exams (
                 group_id int PRIMARY KEY REFERENCES groups(id) ON DELETE CASCADE,
                 data jsonb NOT NULL,

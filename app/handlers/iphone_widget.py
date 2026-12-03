@@ -19,6 +19,9 @@ from aiogram.types import (
 
 from app import db
 from app.config import WIDGET_PUBLIC_URL, WIDGET_SECRET, WIDGET_URL
+from app.emojis import (
+    E_APPLE, E_CHECKING, E_ERR, E_SHIELD, E_STAR, E_WIDGET, ID_DOWNLOAD, ID_OFF, ID_PALETTE, ID_REFRESH, NUM,
+)
 from app.journal import AuthError, JournalClient
 from app.loader import bot
 from app.logs import log
@@ -31,17 +34,20 @@ class WidgetLogin(StatesGroup):
     login = State()
     password = State()
 
-CANCEL_KB = Markup(inline_keyboard=[[Btn(text="Отмена", callback_data="cancel")]])
+CANCEL_KB = Markup(inline_keyboard=[[Btn(text="Отмена", icon_custom_emoji_id=ID_OFF, callback_data="wgc")]])
 
 CONSENT_TEXT = (
-    "<b>Виджет для iPhone (Scriptable)</b>\n\n"
-    "Чтобы виджет сам показывал расписание, сервер виджета должен входить в журнал за вас.\n\n"
-    "1. Логин и пароль будут переданы на отдельный сервер виджета и сохранены там.\n"
-    "2. Ваше сообщение с паролем бот сразу удалит из чата.\n"
-    "3. Нужно установленное приложение Scriptable.\n\n"
+    f"{E_APPLE} <b>Виджет для iPhone</b>\n\n"
+    "Расписание прямо на экране телефона: что идёт сейчас и что дальше.\n\n"
+    "<b>Что важно знать:</b>\n"
+    "1. логин и пароль передаются на сервер виджета и хранятся там, чтобы виджет сам входил в журнал;\n"
+    "2. ваше сообщение с паролем бот сразу удалит из чата;\n"
+    "3. нужно бесплатное приложение Scriptable.\n\n"
     "Продолжить?"
 )
 
+LOGIN_TEXT = f"{E_STAR} <b>Виджет</b>\n\nВведите логин от журнала."
+PASSWORD_TEXT = f"{E_SHIELD} Теперь пароль. Бот сразу удалит ваше сообщение."
 SCRIPTABLE_URL = "https://apps.apple.com/app/id1405459188"
 
 VERSIONS = {
@@ -53,19 +59,19 @@ PREVIEW_PATH = Path(__file__).resolve().parent.parent / "assets" / "widget_previ
 _preview_file_id: str | None = None
 
 CHOOSE_TEXT = (
-    "<b>Выберите виджет</b>\n\n"
-    "<b>Версия 1</b> - просто красивая тема.\n"
-    "<b>Версия 2</b> - минималистичная тема.\n\n"
+    f"{E_WIDGET} <b>Выберите виджет</b>\n\n"
+    f"{NUM[1]} <b>Версия 1</b> — яркие карточки: «Сейчас» с таймером до конца пары и «Дальше» с полосой прогресса.\n"
+    f"{NUM[2]} <b>Версия 2</b> — минимализм: компактный список пар с временем, аудиторией и экзаменами.\n\n"
     "<i>Пример обеих версий на фото выше. Позже можно выбрать другую.</i>"
 )
 
 INSTALL_TEXT = (
-    "<b>{title} готова</b>\n\n"
+    f"{E_WIDGET} <b>{{title}} готова</b>\n\n"
     "1. Установите <b>Scriptable</b>, если его ещё нет.\n"
-    "2. Нажмите на файл → «Поделиться» → <b>Scriptable</b>.\n"
-    "3. Нажмите текст снизу <b>Add to My Script</b>.\n"
+    "2. Нажмите на файл, затем «Поделиться» и выберите <b>Scriptable</b>.\n"
+    "3. Нажмите «<b>Add to My Script</b>» под текстом.\n"
     "4. Добавьте виджет Scriptable на экран и выберите этот скрипт.\n\n"
-    "<i>В файле ваш личный ключ: отправляйте его только себе. "
+    f"{E_ERR} <i>В файле ваш личный ключ, отправляйте его только себе. "
     "Одногруппникам достаточно открыть бота и отправить /widget.</i>"
 )
 
@@ -93,8 +99,8 @@ async def begin_widget(chat_id: int, state: FSMContext):
         parse_mode="HTML",
         reply_markup=Markup(inline_keyboard=[
             [Btn(text="Согласен, продолжить", style="success", callback_data="wgok")],
-            [Btn(text="Скачать Scriptable", url=SCRIPTABLE_URL)],
-            [Btn(text="Отмена", callback_data="cancel")],
+            [Btn(text="Скачать Scriptable", icon_custom_emoji_id=ID_DOWNLOAD, url=SCRIPTABLE_URL)],
+            [Btn(text="Отмена", icon_custom_emoji_id=ID_OFF, callback_data="wgc")],
         ]),
     )
 
@@ -108,11 +114,11 @@ async def cmd_widget(m: Message, state: FSMContext):
 @router.callback_query(F.data == "wg")
 async def cb_widget(cb: CallbackQuery, state: FSMContext):
     if cb.message is None:
-        await cb.answer("Отправьте /widget боту в личные сообщения", show_alert=True)
+        await cb.answer("Отправьте /widget боту в личные сообщения.", show_alert=True)
         return
     if cb.message.chat.type != "private":
         await cb.answer(
-            "Виджет настраивается в личных сообщениях с ботом: откройте бота и отправьте /widget.",
+            "Виджет настраивается в личке с ботом: откройте бота и отправьте /widget.",
             show_alert=True,
         )
         return
@@ -128,18 +134,26 @@ async def cb_widget_ok(cb: CallbackQuery, state: FSMContext):
     chat_id = cb.message.chat.id
     await _del(chat_id, cb.message.message_id)
     await state.set_state(WidgetLogin.login)
-    prompt = await bot.send_message(chat_id, "Введите логин от журнала.", reply_markup=CANCEL_KB)
+    prompt = await bot.send_message(chat_id, LOGIN_TEXT, parse_mode="HTML", reply_markup=CANCEL_KB)
     await state.update_data(prompt_id=prompt.message_id)
     await cb.answer()
 
 
-@router.message(WidgetLogin.login, F.chat.type == "private", F.text)
+@router.callback_query(F.data == "wgc")
+async def cb_cancel(cb: CallbackQuery, state: FSMContext):
+    await state.clear()
+    if cb.message is not None:
+        await _del(cb.message.chat.id, cb.message.message_id)
+    await cb.answer()
+
+
+@router.message(WidgetLogin.login, F.chat.type == "private", F.text, ~F.text.startswith("/"))
 async def got_login(m: Message, state: FSMContext):
     data = await state.get_data()
     await _del(m.chat.id, data.get("prompt_id"))
     await safe_delete(m)
     await state.set_state(WidgetLogin.password)
-    prompt = await m.answer("Теперь введите пароль.", reply_markup=CANCEL_KB)
+    prompt = await m.answer(PASSWORD_TEXT, parse_mode="HTML", reply_markup=CANCEL_KB)
     await state.update_data(login=m.text.strip(), prompt_id=prompt.message_id)
 
 
@@ -193,7 +207,7 @@ async def _fetch_script(key: str, version: str = "1") -> str:
     )
 
 
-@router.message(WidgetLogin.password, F.chat.type == "private", F.text)
+@router.message(WidgetLogin.password, F.chat.type == "private", F.text, ~F.text.startswith("/"))
 async def got_password(m: Message, state: FSMContext):
     data = await state.get_data()
     login = data.get("login", "")
@@ -203,34 +217,36 @@ async def got_password(m: Message, state: FSMContext):
     await state.clear()
 
     if not WIDGET_URL or not WIDGET_SECRET:
-        await m.answer("Виджет пока не настроен на сервере.")
+        await m.answer(f"{E_ERR} Виджет пока не настроен на сервере.", parse_mode="HTML")
         return
 
     now = time.time()
     if now - _LAST.get(m.from_user.id, 0) < COOLDOWN:
-        await m.answer("Слишком часто. Подождите немного и повторите.")
+        await m.answer(f"{E_ERR} Слишком часто. Подождите немного и повторите.", parse_mode="HTML")
         return
     _LAST[m.from_user.id] = now
 
-    status = await m.answer("Проверяю данные…")
+    status = await m.answer(f"{E_CHECKING} Проверяю данные…", parse_mode="HTML")
     try:
         await _check_credentials(login, password)
     except AuthError:
         await status.edit_text(
-            "Не удалось войти: проверьте логин и пароль.",
-            reply_markup=Markup(inline_keyboard=[[Btn(text="Повторить", callback_data="wg")]]),
+            f"{E_ERR} Не удалось войти: проверьте логин и пароль.", parse_mode="HTML",
+            reply_markup=Markup(inline_keyboard=[[
+                Btn(text="Повторить", icon_custom_emoji_id=ID_REFRESH, callback_data="wg")
+            ]]),
         )
         return
     except Exception:
         log.exception("Проверка входа для виджета")
-        await status.edit_text("Журнал не отвечает. Попробуйте позже.")
+        await status.edit_text(f"{E_ERR} Журнал не отвечает, попробуйте позже.", parse_mode="HTML")
         return
 
     try:
         key = await _create_key(m.from_user.id, login, password)
     except Exception:
         log.exception("Сервер виджета")
-        await status.edit_text("Сервер виджета недоступен. Попробуйте позже.")
+        await status.edit_text(f"{E_ERR} Сервер виджета недоступен, попробуйте позже.", parse_mode="HTML")
         return
 
     await status.delete()
@@ -241,7 +257,7 @@ async def got_password(m: Message, state: FSMContext):
 
 
 def _scriptable_btn() -> Btn:
-    return Btn(text="Скачать Scriptable", url=SCRIPTABLE_URL)
+    return Btn(text="Скачать Scriptable", icon_custom_emoji_id=ID_DOWNLOAD, url=SCRIPTABLE_URL)
 
 
 def _choice_kb() -> Markup:
@@ -282,7 +298,7 @@ async def cb_choose_version(cb: CallbackQuery):
         return
     key = _KEYS.get(cb.from_user.id)
     if not key:
-        await cb.answer("Время выбора истекло. Нажмите «Виджет» и пройдите вход заново.", show_alert=True)
+        await cb.answer("Время выбора истекло. Нажмите «Виджет» и войдите заново.", show_alert=True)
         return
     try:
         script = await _fetch_script(key, version)
@@ -307,7 +323,7 @@ async def cb_choose_version(cb: CallbackQuery):
         parse_mode="HTML",
         reply_markup=Markup(inline_keyboard=[
             [_scriptable_btn()],
-            [Btn(text="Выбрать другую версию", callback_data="wgp")],
+            [Btn(text="Выбрать другую версию", icon_custom_emoji_id=ID_PALETTE, callback_data="wgp")],
         ]),
     )
 
@@ -318,7 +334,7 @@ async def cb_pick_again(cb: CallbackQuery):
         await cb.answer()
         return
     if cb.from_user.id not in _KEYS:
-        await cb.answer("Нажмите «Виджет» и пройдите вход заново.", show_alert=True)
+        await cb.answer("Нажмите «Виджет» и войдите заново.", show_alert=True)
         return
     await cb.answer()
     await send_choice(cb.message.chat.id)

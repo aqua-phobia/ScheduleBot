@@ -154,7 +154,7 @@ def schedule_kb(offset: int, notify: bool) -> Markup:
                 ),
             ],
             [Btn(text="Экзамены", callback_data="ex"), Btn(text="Группа", callback_data="st")],
-            [Btn(text="Виджет", callback_data="wg")],
+            [Btn(text="Виджет", callback_data="wg"), Btn(text="Авто-оценка", callback_data="ar")],
             [Btn(text="Скрыть окно", icon_custom_emoji_id=ID_HIDE, style="danger", callback_data="x")],
         ]
     )

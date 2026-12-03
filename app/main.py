@@ -3,7 +3,8 @@ import asyncio
 from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats, BotCommandScopeChat
 
 from app import db, loader
-from app.handlers import admin, callbacks, commands, iphone_widget, login
+from app.autorate import autorate_loop
+from app.handlers import admin, callbacks, commands, iphone_widget, login, rate
 from app.config import ADMIN_IDS, SEED_LOGIN, SEED_PASSWORD
 from app.loader import bot, dp
 from app.logs import log
@@ -31,6 +32,7 @@ async def main():
             BotCommand(command="n", description="Следующая пара"),
             BotCommand(command="s", description="Расписание"),
             BotCommand(command="widget", description="Виджет для iPhone"),
+            BotCommand(command="rate", description="Авто-оценка пар"),
         ],
         scope=BotCommandScopeAllPrivateChats(),
     )
@@ -42,6 +44,7 @@ async def main():
                     BotCommand(command="s", description="Расписание"),
                     BotCommand(command="widget", description="Виджет для iPhone"),
                     BotCommand(command="admin", description="Админ-панель"),
+                    BotCommand(command="rate", description="Авто-оценка пар"),
                 ],
                 scope=BotCommandScopeChat(chat_id=admin_id),
             )
@@ -52,11 +55,13 @@ async def main():
     dp.update.outer_middleware(UserTracker())
     dp.include_router(login.router)
     dp.include_router(iphone_widget.router)
+    dp.include_router(rate.router)
     dp.include_router(commands.router)
     dp.include_router(callbacks.router)
     dp.include_router(admin.router)
 
     asyncio.create_task(checker())
+    asyncio.create_task(autorate_loop())
     await dp.start_polling(bot, allowed_updates=["message", "callback_query", "widget_query", "shared_widget_query"])
 
 
