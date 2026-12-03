@@ -214,7 +214,7 @@ python bot.py
 
 <div align="center">
 
-<img src="assets/how-it-works.png" alt="Схема работы бота" width="100%">
+<img src="assets/scheme.svg" alt="Схема работы бота" width="100%">
 
 </div>
 
